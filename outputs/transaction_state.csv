@@ -1,0 +1,7 @@
+txn_id,current_status,last_source_seq,amount,currency,first_event_time,last_event_time,logical_event_count,is_terminal,has_out_of_order_arrival
+T001,SETTLED,3,100000.00,VND,2026-11-03 02:00:00+00,2026-11-03 02:10:00+00,3,false,false
+T002,REVERSED,4,200000.00,VND,2026-11-03 02:00:00+00,2026-11-03 02:15:00+00,4,true,false
+T003,FAILED,3,300000.00,VND,2026-11-03 02:00:00+00,2026-11-03 02:10:00+00,3,true,false
+T004,SETTLED,3,400000.00,VND,2026-11-03 02:00:00+00,2026-11-03 02:10:00+00,3,false,false
+T005,SETTLED,3,500000.00,VND,2026-11-03 02:00:00+00,2026-11-03 02:10:00+00,3,false,true
+T006,SETTLED,3,600000.00,VND,2026-11-03 02:00:00+00,2026-11-03 02:05:00+00,3,false,false

@@ -1,0 +1,12 @@
+txn_id,event_id,source_seq,exception_code,exception_detail,is_blocking
+T004,T004-E3,3,DUPLICATE_DELIVERY,Extra verified deliveries: 1,false
+T007,,3,MISSING_SEQUENCE,Missing sequence range 3 to 3,true
+T008,,3,SEQUENCE_CONFLICT,2 distinct event IDs share this sequence,true
+T009,T009-E3,3,EVENT_ID_PAYLOAD_CONFLICT,Event ID is associated with different business payloads,true
+T010,T010-E1,1,INVALID_INITIAL_STATE,Status at sequence 1 is AUTHORIZED; expected INITIATED,true
+T010,T010-E2,2,INVALID_TRANSITION,Transition from AUTHORIZED to AUTHORIZED is not allowed,true
+T011,T011-E2,2,INVALID_TRANSITION,Transition from INITIATED to FAILED is not allowed,true
+T011,T011-E3,3,TERMINAL_STATE_VIOLATION,Event follows a terminal state at sequence 2,true
+T012,T012-E3,3,AMOUNT_MISMATCH,Amount 999.0 differs from the first available amount 1200000.0,true
+T013,T013-E2,2,INVALID_FIELD,status is missing or invalid,true
+T014,T014-E3,3,INVALID_FIELD,amount is missing or invalid,true

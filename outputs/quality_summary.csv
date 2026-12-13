@@ -1,0 +1,2 @@
+raw_event_count,distinct_transaction_count,duplicate_delivery_count,valid_transaction_count,quarantined_transaction_count,transaction_coverage_pct,report_ready
+46,14,1,6,8,42.86,false

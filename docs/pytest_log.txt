@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.11.13, pytest-9.2.0, pluggy-1.7.0 -- /Users/nguyentuannguyen/opt/anaconda3/envs/de-project/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/nguyentuannguyen/Downloads/l02_starter
+collecting ... collected 28 items
+
+tests/test_transaction_state.py::test_raw_count PASSED                   [  3%]
+tests/test_transaction_state.py::test_normal_settlement PASSED           [  7%]
+tests/test_transaction_state.py::test_unique_state PASSED                [ 10%]
+tests/test_transaction_state.py::test_no_blocking_transaction_in_state PASSED [ 14%]
+tests/test_transaction_state.py::test_report_not_ready PASSED            [ 17%]
+tests/test_transaction_state.py::test_fixture_transaction_state PASSED   [ 21%]
+tests/test_transaction_state.py::test_fixture_transaction_exceptions PASSED [ 25%]
+tests/test_transaction_state.py::test_fixture_quality_summary PASSED     [ 28%]
+tests/test_transaction_state.py::test_event_id_conflict_blocks_both_transactions[valid-payload] PASSED [ 32%]
+tests/test_transaction_state.py::test_event_id_conflict_blocks_both_transactions[invalid-amount] PASSED [ 35%]
+tests/test_transaction_state.py::test_missing_txn_id_blocks_report_at_full_coverage[null] PASSED [ 39%]
+tests/test_transaction_state.py::test_missing_txn_id_blocks_report_at_full_coverage[blank] PASSED [ 42%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[event_id-  ] PASSED [ 46%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[source_seq-1.5] PASSED [ 50%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[source_seq-9223372036854775808] PASSED [ 53%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[source_seq-0] PASSED [ 57%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[status-UNKNOWN] PASSED [ 60%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[amount-100.001] PASSED [ 64%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[amount-1000000000000000000.00] PASSED [ 67%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[amount--1.00] PASSED [ 71%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[currency-USD] PASSED [ 75%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[event_time-2026-11-03T02:00:00] PASSED [ 78%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[event_time-2026-02-30T02:00:00Z] PASSED [ 82%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[ingestion_time-2026-11-03T02:01:00+07:99] PASSED [ 85%]
+tests/test_transaction_state.py::test_multiple_invalid_fields_on_one_delivery PASSED [ 89%]
+tests/test_transaction_state.py::test_retry_and_equal_first_arrival_keep_report_ready PASSED [ 92%]
+tests/test_transaction_state.py::test_empty_batch_is_not_ready PASSED    [ 96%]
+tests/test_transaction_state.py::test_exports_are_identical_after_rerun_and_shuffle PASSED [100%]
+
+============================= 28 passed in 16.58s ==============================
