@@ -1,0 +1,53 @@
+Thời điểm chạy: 2026-12-19T15:12:20+07:00
+Môi trường: de-project
+Lệnh: python -B -m pytest -v -p no:cacheprovider
+Mã thoát: 0
+
+============================= test session starts ==============================
+platform darwin -- Python 3.11.13, pytest-9.2.0, pluggy-1.7.0 -- /Users/nguyentuannguyen/opt/anaconda3/envs/de-project/bin/python
+rootdir: /Users/nguyentuannguyen/Downloads/l02_starter
+collecting ... collected 41 items
+
+tests/test_transaction_state.py::test_raw_count PASSED                   [  2%]
+tests/test_transaction_state.py::test_normal_settlement PASSED           [  4%]
+tests/test_transaction_state.py::test_unique_state PASSED                [  7%]
+tests/test_transaction_state.py::test_no_blocking_transaction_in_state PASSED [  9%]
+tests/test_transaction_state.py::test_report_not_ready PASSED            [ 12%]
+tests/test_transaction_state.py::test_fixture_transaction_state PASSED   [ 14%]
+tests/test_transaction_state.py::test_fixture_transaction_exceptions PASSED [ 17%]
+tests/test_transaction_state.py::test_fixture_quality_summary PASSED     [ 19%]
+tests/test_transaction_state.py::test_event_id_conflict_blocks_both_transactions[valid-payload] PASSED [ 21%]
+tests/test_transaction_state.py::test_event_id_conflict_blocks_both_transactions[invalid-amount] PASSED [ 24%]
+tests/test_transaction_state.py::test_missing_txn_id_blocks_report_at_full_coverage[null] PASSED [ 26%]
+tests/test_transaction_state.py::test_missing_txn_id_blocks_report_at_full_coverage[blank] PASSED [ 29%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[event_id-  ] PASSED [ 31%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[source_seq-1.5] PASSED [ 34%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[source_seq-9223372036854775808] PASSED [ 36%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[source_seq-0] PASSED [ 39%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[status-UNKNOWN] PASSED [ 41%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[amount-100.001] PASSED [ 43%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[amount-1000000000000000000.00] PASSED [ 46%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[amount--1.00] PASSED [ 48%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[currency-USD] PASSED [ 51%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[event_time-2026-11-03T02:00:00] PASSED [ 53%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[event_time-2026-02-30T02:00:00Z] PASSED [ 56%]
+tests/test_transaction_state.py::test_invalid_field_blocks_transaction[ingestion_time-2026-11-03T02:01:00+07:99] PASSED [ 58%]
+tests/test_transaction_state.py::test_multiple_invalid_fields_on_one_delivery PASSED [ 60%]
+tests/test_transaction_state.py::test_retry_and_equal_first_arrival_keep_report_ready PASSED [ 63%]
+tests/test_transaction_state.py::test_empty_batch_is_not_ready PASSED    [ 65%]
+tests/test_transaction_state.py::test_exports_are_identical_after_rerun_and_shuffle PASSED [ 68%]
+tests/test_transaction_state.py::test_at01_out_of_order_before_last_pair PASSED [ 70%]
+tests/test_transaction_state.py::test_at02_all_ingestion_times_equal PASSED [ 73%]
+tests/test_transaction_state.py::test_at03_running_max_and_lag_match_pairwise_oracle[minutes0] PASSED [ 75%]
+tests/test_transaction_state.py::test_at03_running_max_and_lag_match_pairwise_oracle[minutes1] PASSED [ 78%]
+tests/test_transaction_state.py::test_at03_running_max_and_lag_match_pairwise_oracle[minutes2] PASSED [ 80%]
+tests/test_transaction_state.py::test_at03_running_max_and_lag_match_pairwise_oracle[minutes3] PASSED [ 82%]
+tests/test_transaction_state.py::test_at03_running_max_and_lag_match_pairwise_oracle[minutes4] PASSED [ 85%]
+tests/test_transaction_state.py::test_at03_running_max_and_lag_match_pairwise_oracle[minutes5] PASSED [ 87%]
+tests/test_transaction_state.py::test_at03_running_max_and_lag_match_pairwise_oracle[minutes6] PASSED [ 90%]
+tests/test_transaction_state.py::test_at04_initial_sequence_greater_than_one PASSED [ 92%]
+tests/test_transaction_state.py::test_at05_multiple_missing_sequence_ranges PASSED [ 95%]
+tests/test_transaction_state.py::test_at06_event_id_conflict_with_invalid_payload_same_transaction PASSED [ 97%]
+tests/test_transaction_state.py::test_at07_multiple_business_violations PASSED [100%]
+
+============================= 41 passed in 23.60s ==============================

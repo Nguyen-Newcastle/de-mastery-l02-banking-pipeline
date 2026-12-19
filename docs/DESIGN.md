@@ -50,7 +50,7 @@ Transition được kiểm tra trên các cặp sequence liền kề có trạng
 
 `transaction_state` có 10 cột và một dòng cho mỗi giao dịch qua validation. Window functions lấy `first_event_time` từ sequence đầu, lấy `current_status` và `last_event_time` từ sequence cuối, đồng thời đếm logical events. `is_terminal` nhận `TRUE` khi trạng thái hiện tại là `FAILED` hoặc `REVERSED`. Amount trong kết quả là giá trị giao dịch.
 
-Cờ `has_out_of_order_arrival` nhận `TRUE` nếu một sequence thấp hơn có lần nhận đầu tiên muộn hơn một sequence cao hơn. So sánh dùng `>` nên hai lần nhận cùng thời điểm không bật cờ. Retry đến muộn không thay đổi lần nhận đầu tiên đã chọn. Giao dịch đến sai thứ tự vẫn có thể qua validation nếu lịch sử nghiệp vụ đầy đủ và hợp lệ.
+Cờ `has_out_of_order_arrival` nhận `TRUE` nếu một sequence thấp hơn có lần nhận đầu tiên muộn hơn một sequence cao hơn. `LAG()` lấy lần nhận đầu tiên của event có sequence liền trước. `BOOL_OR()` tổng hợp phép so sánh trên toàn bộ giao dịch, nên vẫn phát hiện trường hợp đảo thứ tự ở giữa lịch sử. So sánh dùng `>` nên hai lần nhận cùng thời điểm không bật cờ. Retry đến muộn không thay đổi lần nhận đầu tiên đã chọn. Giao dịch đến sai thứ tự vẫn có thể qua validation nếu lịch sử nghiệp vụ đầy đủ và hợp lệ.
 
 ### 5. Tổng hợp chất lượng và kiểm tra điều kiện phát hành — `05_quality_summary.sql`
 

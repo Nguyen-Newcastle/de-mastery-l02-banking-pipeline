@@ -1,51 +1,44 @@
 # Kết quả kiểm thử L02
 
-Chạy từ thư mục gốc `l02_starter`.
+## Môi trường
 
-```bash
-python -m pytest -q
-```
+Các lệnh được chạy từ thư mục gốc `l02_starter` trong Conda `de-project`, với Python 3.11.13, DuckDB 2.0.1 và pytest 9.2.0.
 
-Log thực tế từ lần chạy sau khi bổ sung chú thích cho SQL và bộ test.
-
-```text
-............................                                             [100%]
-28 passed in 16.84s
-```
-
-Bộ test gồm 5 starter tests và 23 ca bổ sung. Oracle kiểm tra cả 14 giao dịch
-trong CSV gốc, 10 cột của `transaction_state`, các exceptions và 7 metric của
-`quality_summary`. Các fixture bổ sung kiểm tra xung đột event ID xuyên giao dịch,
-thiếu transaction ID, giá trị sai kiểu, một delivery có nhiều lỗi và điều kiện
-phát hành cho batch sạch hoặc batch rỗng.
-
-Test CLI xác nhận cả ba CSV giống từng byte khi chạy lại vào cùng thư mục đầu
-ra và khi xáo thứ tự các dòng đầu vào. Test dùng thư mục tạm cho fixture và
-CSV đầu ra.
-
-## Đối chiếu CSV sau khi chạy pipeline
-
-Chạy pipeline với dữ liệu gốc và một thư mục đầu ra tạm, rồi dùng `cmp` để so
-từng byte với ba tệp nộp bài đang có trong `outputs/`.
+## Kiểm thử sau CR-02 và cập nhật tài liệu CR-03
 
 ```bash
 conda activate de-project
-output_check_dir="$(mktemp -d)" &&
-python -m src.pipeline --output "$output_check_dir" &&
-for name in transaction_state.csv transaction_exceptions.csv quality_summary.csv; do
-  cmp "outputs/$name" "$output_check_dir/$name" || exit 1
-  printf '%s: identical\n' "$name"
-done
+python -B -m pytest -v -p no:cacheprovider
 ```
 
-Log thực tế của phép so sánh.
+Kết quả thực tế:
 
 ```text
-transaction_state.csv: identical
-transaction_exceptions.csv: identical
-quality_summary.csv: identical
+41 passed in 23.60s
 ```
 
-## Git commit
+Log đầy đủ và thời điểm chạy được lưu trong `docs/agent/final_tests.txt`. Bộ test gồm 28 ca hiện có và 13 ca mới sau khi pytest mở rộng AT01–AT07. AT03 so sánh running MAX và LAG với oracle kiểm tra mọi cặp sequence.
 
-Chưa có commit hash cho bản nộp `l02_starter`.
+## Baseline và so sánh output
+
+Commit baseline là `d8d5a97b15f5fd40acdc92b3a7d0545f2064416e`. Baseline được chạy lại sau khi CR-01 và CR-02 đã bắt đầu, từ bản sao của commit trong thư mục tạm. Kết quả thực tế là `28 passed in 17.73s`. Log và thời điểm chạy nằm trong `docs/agent/baseline_tests.txt`.
+
+Chạy pipeline hiện tại với CSV gốc vào thư mục tạm và so từng byte với các file từ commit baseline:
+
+```text
+transaction_state.csv identical
+transaction_exceptions.csv identical
+quality_summary.csv identical
+```
+
+Phương pháp và SHA-256 được ghi trong `docs/agent/OUTPUT_COMPARISON.md`. Test CLI trong suite cũng kiểm tra rerun và shuffled input.
+
+## Kiểm tra dependency
+
+Trong `de-project`, `python -m pip check` trả về:
+
+```text
+No broken requirements found.
+```
+
+`python -m pip install --dry-run -r requirements.txt` xác nhận hai phiên bản đã pin được cài trong môi trường hiện tại. Chưa chạy tạo và cài đặt trong môi trường mới. Danh sách `pip freeze` và thời điểm thu thập nằm trong `docs/agent/environment.txt`.

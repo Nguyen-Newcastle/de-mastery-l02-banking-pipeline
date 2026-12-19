@@ -276,3 +276,163 @@ def test_exports_are_identical_after_rerun_and_shuffle(tmp_path):
     baseline = run_pipeline(SOURCE)
     assert run_pipeline(SOURCE) == baseline
     assert run_pipeline(shuffled) == baseline
+
+# AT01 — Đảo thứ tự ở giữa lịch sử vẫn phải bật cờ của cả giao dịch.
+def test_at01_out_of_order_before_last_pair(tmp_path):
+    rows = [
+        payment_event(event_id="E1", source_seq="1", status="INITIATED", ingestion_time="2026-11-03T09:01:00Z"),
+        payment_event(event_id="E2", source_seq="2", status="AUTHORIZED", ingestion_time="2026-11-03T09:30:00Z"),
+        payment_event(event_id="E3", source_seq="3", status="SETTLED", ingestion_time="2026-11-03T09:10:00Z"),
+        payment_event(event_id="E4", source_seq="4", status="REVERSED", ingestion_time="2026-11-03T09:20:00Z"),
+    ]
+    path = write_events(tmp_path / "at01.csv", rows)
+    with build(path) as connection:
+        assert connection.execute("""
+            SELECT txn_id, current_status, logical_event_count, has_out_of_order_arrival
+            FROM transaction_state
+        """).fetchall() == [("TX1", "REVERSED", 4, True)]
+        assert connection.execute("SELECT * FROM transaction_exceptions").fetchall() == []
+
+
+# AT02 — Các lần nhận đầu tiên bằng nhau không chứng minh có đảo thứ tự.
+def test_at02_all_ingestion_times_equal(tmp_path):
+    rows = [
+        payment_event(event_id="E1", source_seq="1", status="INITIATED"),
+        payment_event(event_id="E2", source_seq="2", status="AUTHORIZED"),
+        payment_event(event_id="E3", source_seq="3", status="SETTLED"),
+    ]
+    path = write_events(tmp_path / "at02.csv", rows)
+    with build(path) as connection:
+        assert connection.execute("""
+            SELECT txn_id, current_status, has_out_of_order_arrival
+            FROM transaction_state
+        """).fetchall() == [("TX1", "SETTLED", False)]
+        assert connection.execute("SELECT * FROM transaction_exceptions").fetchall() == []
+
+
+# AT03 — So sánh hai window function với oracle kiểm tra mọi cặp sequence.
+@pytest.mark.parametrize("minutes", [
+    (10,),
+    (10, 20, 30, 40),
+    (40, 30, 20, 10),
+    (10, 10, 10, 10),
+    (10, 30, 10, 20),
+    (20, 10, 30, 40),
+    (10, 10, 20, 10),
+])
+def test_at03_running_max_and_lag_match_pairwise_oracle(tmp_path, minutes):
+    statuses = ("INITIATED", "AUTHORIZED", "SETTLED", "REVERSED")
+    rows = [
+        payment_event(
+            event_id=f"E{index}",
+            source_seq=str(index),
+            status=status,
+            ingestion_time=f"2026-11-03T09:{minute:02d}:00Z",
+        )
+        for index, (status, minute) in enumerate(zip(statuses, minutes), start=1)
+    ]
+    path = write_events(tmp_path / "at03.csv", rows)
+
+    # Contract định nghĩa out-of-order bằng bất kỳ cặp seq thấp hơn đến muộn hơn.
+    expected = any(
+        minutes[lower] > minutes[higher]
+        for lower in range(len(minutes))
+        for higher in range(lower + 1, len(minutes))
+    )
+    with build(path) as connection:
+        running_max, lag = connection.execute("""
+            WITH comparisons AS (
+                SELECT
+                    ingestion_time,
+                    MAX(ingestion_time) OVER (
+                        ORDER BY source_seq
+                        ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                    ) AS max_prior,
+                    LAG(ingestion_time) OVER (ORDER BY source_seq) AS previous
+                FROM logical_payment_events
+                WHERE txn_id = 'TX1'
+            )
+            SELECT
+                COALESCE(BOOL_OR(max_prior > ingestion_time), FALSE),
+                COALESCE(BOOL_OR(previous > ingestion_time), FALSE)
+            FROM comparisons
+        """).fetchone()
+        assert running_max == expected
+        assert lag == expected
+        assert connection.execute("""
+            SELECT has_out_of_order_arrival FROM transaction_state WHERE txn_id = 'TX1'
+        """).fetchall() == [(expected,)]
+
+
+# AT04 — Sequence đầu tiên phải bằng 1.
+def test_at04_initial_sequence_greater_than_one(tmp_path):
+    path = write_events(tmp_path / "at04.csv", [
+        payment_event(event_id="E2", source_seq="2", status="AUTHORIZED"),
+    ])
+    with build(path) as connection:
+        assert connection.execute("""
+            SELECT txn_id, event_id, source_seq, exception_code, is_blocking
+            FROM transaction_exceptions
+        """).fetchall() == [("TX1", "E2", 2, "INVALID_INITIAL_SEQUENCE", True)]
+        assert connection.execute("SELECT * FROM transaction_state").fetchall() == []
+        assert connection.execute("SELECT report_ready FROM quality_summary").fetchone() == (False,)
+
+
+# AT05 — Mỗi khoảng thiếu được ghi riêng và chặn toàn bộ giao dịch.
+def test_at05_multiple_missing_sequence_ranges(tmp_path):
+    path = write_events(tmp_path / "at05.csv", [
+        payment_event(event_id="E1", source_seq="1", status="INITIATED"),
+        payment_event(event_id="E3", source_seq="3", status="AUTHORIZED"),
+        payment_event(event_id="E5", source_seq="5", status="SETTLED"),
+    ])
+    with build(path) as connection:
+        assert connection.execute("""
+            SELECT txn_id, event_id, source_seq, exception_code, is_blocking
+            FROM transaction_exceptions ORDER BY source_seq
+        """).fetchall() == [
+            ("TX1", None, 2, "MISSING_SEQUENCE", True),
+            ("TX1", None, 4, "MISSING_SEQUENCE", True),
+        ]
+        assert connection.execute("SELECT * FROM transaction_state").fetchall() == []
+
+
+# AT06 — Payload lỗi vẫn được xét khi phát hiện xung đột event ID.
+def test_at06_event_id_conflict_with_invalid_payload_same_transaction(tmp_path):
+    path = write_events(tmp_path / "at06.csv", [
+        payment_event(),
+        payment_event(amount="abc"),
+    ])
+    with build(path) as connection:
+        assert connection.execute("""
+            SELECT txn_id, event_id, source_seq, exception_code, is_blocking
+            FROM transaction_exceptions ORDER BY exception_code
+        """).fetchall() == [
+            ("TX1", "E1", 1, "EVENT_ID_PAYLOAD_CONFLICT", True),
+            ("TX1", "E1", 1, "INVALID_FIELD", True),
+        ]
+        assert connection.execute("""
+            SELECT exception_detail FROM transaction_exceptions
+            WHERE exception_code = 'INVALID_FIELD'
+        """).fetchall() == [("amount is missing or invalid",)]
+        assert connection.execute("SELECT * FROM transaction_state").fetchall() == []
+        assert connection.execute("SELECT duplicate_delivery_count FROM quality_summary").fetchone() == (0,)
+
+
+# AT07 — Nhiều vi phạm nghiệp vụ độc lập đều được ghi nhận.
+def test_at07_multiple_business_violations(tmp_path):
+    path = write_events(tmp_path / "at07.csv", [
+        payment_event(event_id="E1", source_seq="1", status="AUTHORIZED"),
+        payment_event(event_id="E2", source_seq="2", status="AUTHORIZED", amount="200.00"),
+    ])
+    with build(path) as connection:
+        assert connection.execute("""
+            SELECT txn_id, event_id, source_seq, exception_code, is_blocking
+            FROM transaction_exceptions ORDER BY exception_code
+        """).fetchall() == [
+            ("TX1", "E2", 2, "AMOUNT_MISMATCH", True),
+            ("TX1", "E1", 1, "INVALID_INITIAL_STATE", True),
+            ("TX1", "E2", 2, "INVALID_TRANSITION", True),
+        ]
+        assert connection.execute("SELECT * FROM transaction_state").fetchall() == []
+        assert connection.execute("SELECT report_ready FROM quality_summary").fetchone() == (False,)
+

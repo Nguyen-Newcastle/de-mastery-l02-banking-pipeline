@@ -4,10 +4,8 @@ WITH event_history AS (
         e.*,
         -- Dùng thời điểm của sequence đầu để giữ đúng thứ tự nghiệp vụ.
         FIRST_VALUE(e.event_time) OVER business_order AS first_event_time,
-        -- So lần nhận đầu tiên của event này với các sequence thấp hơn.
-        MAX(e.ingestion_time) OVER (
-            business_order ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
-        ) AS max_prior_ingestion_time
+        -- So lần nhận đầu tiên với event có sequence liền trước.
+        LAG(e.ingestion_time) OVER business_order AS previous_ingestion_time
     FROM logical_payment_events AS e
     JOIN transaction_validation AS v
         ON e.txn_id = v.txn_id
@@ -29,7 +27,7 @@ SELECT
     -- Cờ của cả giao dịch giữ cả trường hợp đến lệch thứ tự ở giữa lịch sử.
     -- Dùng > để hai lần nhận cùng thời điểm không bật cờ.
     COALESCE(
-        BOOL_OR(max_prior_ingestion_time > ingestion_time) OVER transaction_events,
+        BOOL_OR(previous_ingestion_time > ingestion_time) OVER transaction_events,
         FALSE
     ) AS has_out_of_order_arrival
 FROM event_history
